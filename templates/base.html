@@ -19,20 +19,23 @@
   {% endif %}
 </head>
 <body>
+<div class="winter-snowfall" aria-hidden="true">
+  {% for i in range(12) %}<span class="winter-snow" style="--flake:{{ i }}"></span>{% endfor %}
+</div>
 
 <!-- Nav -->
 <nav class="navbar navbar-expand-xl acr-navbar sticky-top">
   <div class="winter-decoration" aria-hidden="true">
     <div class="winter-lights"></div>
+    <div class="winter-snowbank"></div>
     <svg class="winter-scenery" viewBox="0 0 100 40" focusable="false">
       <path d="M1 38Q22 28 46 36Q73 28 99 38" fill="#e1e6f0"/>
       <g fill="#fff" stroke="#a6b1c8" stroke-width="1.2"><circle cx="53" cy="28" r="10"/><circle cx="53" cy="13" r="7"/></g>
-      <path d="M47 19h12l3 9h-4l-2-6h-9" fill="#9b82b7"/>
+      <path d="M47 19h12l3 9h-4l-2-6h-9" fill="#b52b38"/>
       <g fill="#625572"><circle cx="51" cy="11" r=".9"/><circle cx="56" cy="11" r=".9"/><circle cx="53" cy="28" r="1"/><circle cx="53" cy="33" r="1"/></g>
       <path d="M54 13l6 2-6 1" fill="#d9a36a"/>
       <path d="M44 26l-8-5m26 5 8-5M16 9v12m-6-6h12m-10-4 8 8m0-8-8 8M84 5v10m-5-5h10" fill="none" stroke="#a9b8ce" stroke-width="1.4" stroke-linecap="round"/>
     </svg>
-    {% for i in range(8) %}<span class="winter-snow" style="--flake:{{ i }}"></span>{% endfor %}
   </div>
   <div class="container-fluid px-3">
     <a class="navbar-brand acr-brand d-flex align-items-center" href="{{ url_for('schedule.home') }}">
