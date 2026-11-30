@@ -655,3 +655,24 @@ main { max-width: 1480px; margin: auto; }
 .upcoming-schedule .schedule-day-card .shift-closed { background: #eeedf1 !important; border: 1px dashed #bdb5c8; }
 .closed-shift-label { color: #625573; font-weight: 700; margin-top: .25rem; }
 .shift-closure-form .btn { font-size: .72rem; min-height: 28px; padding: .2rem .45rem; }
+
+/* Lightweight winter details: decorative, clipped to the header, behind controls. */
+.winter-decoration { display: none; position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit; }
+.winter-enabled .acr-navbar { background: linear-gradient(110deg, #f4eff9, #fffaf0 55%, #f2f0fa); }
+.winter-enabled .winter-decoration { display: block; }
+.acr-navbar > .container-fluid { position: relative; z-index: 1; }
+.winter-lights { position: absolute; inset: 0 0 auto; height: 24px; background: url('winter-lights.svg') repeat-x top left; }
+.winter-snow { position: absolute; top: -8px; left: calc(5% + var(--flake) * 13%); width: 4px; height: 4px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px #a99dc32b; opacity: 0; animation: winter-drift 12s linear infinite; animation-delay: calc(var(--flake) * -1.5s); }
+@keyframes winter-drift {
+  0% { transform: translate(0, 0); opacity: 0; }
+  15%, 65% { opacity: .65; }
+  100% { transform: translate(20px, 90px); opacity: 0; }
+}
+.winter-paused .winter-snow { animation-play-state: paused; }
+.winter-preference button { font-size: .75rem; border-color: #d5cde0; color: #70617f; }
+@media (max-width: 575px) { .winter-snow:nth-of-type(n+5) { display: none; } }
+@media (prefers-reduced-motion: reduce) { .winter-snow { animation: none; display: none; } }
+@media print {
+  .winter-decoration, .winter-preference { display: none !important; }
+  .winter-enabled .acr-navbar { background: white; }
+}

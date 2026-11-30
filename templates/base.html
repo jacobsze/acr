@@ -22,6 +22,10 @@
 
 <!-- Nav -->
 <nav class="navbar navbar-expand-xl acr-navbar sticky-top">
+  <div class="winter-decoration" aria-hidden="true">
+    <div class="winter-lights"></div>
+    {% for i in range(8) %}<span class="winter-snow" style="--flake:{{ i }}"></span>{% endfor %}
+  </div>
   <div class="container-fluid px-3">
     <a class="navbar-brand acr-brand d-flex align-items-center" href="{{ url_for('schedule.home') }}">
       <img src="https://static.wixstatic.com/media/3f3e1e_ca71da7c96354a48ac2f4f130c06754b~mv2.gif"
@@ -172,6 +176,13 @@
   ver. {{ config.APP_VERSION }}
 </div>
 {% endif %}
+
+<div class="winter-preference text-center pb-3">
+  <button type="button" id="winter-toggle" class="btn btn-sm btn-outline-secondary" aria-pressed="false" hidden>
+    <i class="bi bi-snow" aria-hidden="true"></i> <span>Winter effects: off</span>
+  </button>
+</div>
+<script src="{{ url_for('static', filename='winter.js', v=config.APP_VERSION) }}" defer></script>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
