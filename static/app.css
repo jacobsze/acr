@@ -661,17 +661,26 @@ main { max-width: 1480px; margin: auto; }
 .winter-enabled .acr-navbar { background: linear-gradient(110deg, #f4eff9, #fffaf0 55%, #f2f0fa); }
 .winter-enabled .winter-decoration { display: block; }
 .acr-navbar > .container-fluid { position: relative; z-index: 1; }
-.winter-lights { position: absolute; inset: 0 0 auto; height: 24px; background: url('winter-lights.svg') repeat-x top left; }
-.winter-snow { position: absolute; top: -8px; left: calc(5% + var(--flake) * 13%); width: 4px; height: 4px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px #a99dc32b; opacity: 0; animation: winter-drift 12s linear infinite; animation-delay: calc(var(--flake) * -1.5s); }
+.winter-lights { position: absolute; inset: 0 0 auto; height: 28px; background: url('winter-lights.svg?v=2') repeat-x top left; }
+/* Two opacity-only layers give alternate bulbs a slow, soft glow. */
+.winter-lights::before, .winter-lights::after { content: ''; position: absolute; inset: 0; background-size: 180px 28px; animation: winter-glow 6s ease-in-out infinite; }
+.winter-lights::before { background-image: radial-gradient(ellipse 10px 11px at 22px 14px, #ef8eaac9, #ef8eaa00), radial-gradient(ellipse 10px 11px at 112px 14px, #62bfd5c9, #62bfd500); }
+.winter-lights::after { background-image: radial-gradient(ellipse 10px 11px at 67px 14px, #edc357cc, #edc35700), radial-gradient(ellipse 10px 11px at 157px 14px, #ab83dfcc, #ab83df00); animation-delay: -3s; }
+@keyframes winter-glow { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
+.winter-snow { position: absolute; top: -14px; left: calc(5% + var(--flake) * 13%); color: #83729e; font: 13px/1 Arial, sans-serif; opacity: 0; animation: winter-drift 10s linear infinite; animation-delay: calc(var(--flake) * -1.25s); }
+.winter-snow::before { content: '❄'; }
 @keyframes winter-drift {
   0% { transform: translate(0, 0); opacity: 0; }
-  15%, 65% { opacity: .65; }
-  100% { transform: translate(20px, 90px); opacity: 0; }
+  15%, 75% { opacity: .85; }
+  100% { transform: translate(20px, 100px); opacity: 0; }
 }
-.winter-paused .winter-snow { animation-play-state: paused; }
+.winter-paused .winter-snow, .winter-paused .winter-lights::before, .winter-paused .winter-lights::after { animation-play-state: paused; }
+.winter-scenery { position: absolute; right: 10px; bottom: 0; width: 100px; height: 40px; }
+@media (min-width: 1600px) { .winter-scenery { right: calc((100% - 1480px) / 4 - 40px); } }
+@media (max-width: 1599px) { .winter-scenery { width: 52px; height: 23px; right: 8px; top: 0; bottom: auto; } }
 .winter-preference button { font-size: .75rem; border-color: #d5cde0; color: #70617f; }
 @media (max-width: 575px) { .winter-snow:nth-of-type(n+5) { display: none; } }
-@media (prefers-reduced-motion: reduce) { .winter-snow { animation: none; display: none; } }
+@media (prefers-reduced-motion: reduce) { .winter-snow { animation: none; display: none; } .winter-lights::before, .winter-lights::after { animation: none; opacity: .55; } }
 @media print {
   .winter-decoration, .winter-preference { display: none !important; }
   .winter-enabled .acr-navbar { background: white; }
