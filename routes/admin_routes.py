@@ -234,6 +234,16 @@ def volunteers():
     )
 
 
+@admin_bp.route("/volunteers/print")
+@login_required
+def print_volunteers():
+    people = User.query.filter(
+        User.active.is_(True), User.role.in_(["volunteer", "admin", "owner"])
+    ).all()
+    people.sort(key=lambda person: person.name.strip().casefold())
+    return render_template("volunteers_print.html", volunteers=people)
+
+
 def _most_recent_volunteer_shifts():
     # Prefer recorded past assignments; otherwise use the next scheduled shift.
     today = datetime.now(ZoneInfo("America/New_York")).date()

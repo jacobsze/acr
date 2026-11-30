@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Volunteer List</title>
+  <style>
+    @page { size: auto; margin: 0.4in; }
+    * { box-sizing: border-box; }
+    body { margin: 20px auto; padding: 0 16px; max-width: 8.5in; color: #111; background: white; font: 10pt/1.2 Arial, sans-serif; }
+    h1 { font-size: 16pt; margin: 0 0 10px; }
+    .print-tools { margin-bottom: 16px; font-size: 11pt; }
+    button { padding: 8px 12px; cursor: pointer; }
+    .print-tools p { margin: 6px 0 0; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    th, td { text-align: left; vertical-align: top; padding: 3px 6px; border-bottom: 1px solid #ddd; overflow-wrap: anywhere; }
+    th { border-bottom: 1px solid #555; }
+    th:first-child { width: 30%; }
+    th:nth-child(2) { width: 48%; }
+    th:last-child { width: 22%; }
+    thead { display: table-header-group; }
+    tr { break-inside: avoid; page-break-inside: avoid; }
+    @media print {
+      body { margin: 0; padding: 0; max-width: none; }
+      .print-tools { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-tools">
+    <button type="button" onclick="window.print()">Print / Save PDF</button>
+    <p>Choose a printer or “Save as PDF” in the print dialog. Turn off headers and footers for a clean list.</p>
+  </div>
+  <h1>Volunteer List</h1>
+  <table>
+    <thead><tr><th scope="col">Name</th><th scope="col">Email address</th><th scope="col">Phone number</th></tr></thead>
+    <tbody>
+      {% for volunteer in volunteers %}
+      <tr><td>{{ volunteer.name }}</td><td>{{ volunteer.email }}</td><td>{{ volunteer.phone or '' }}</td></tr>
+      {% else %}
+      <tr><td colspan="3">No volunteers yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <script>window.addEventListener('load', () => window.print());</script>
+</body>
+</html>
