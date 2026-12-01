@@ -1,5 +1,6 @@
 """Send the weekly volunteer schedule email and daily open-shift alerts."""
-import base64
+from html import escape
+from services.email_design import winter_email, button, change_card
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 from email.mime.multipart import MIMEMultipart
@@ -10,63 +11,43 @@ WEEKLY_EMAIL_RECIPIENT       = "acrpetco86@googlegroups.com"
 OPEN_SHIFT_EMAIL_RECIPIENT   = "acrpetco86@googlegroups.com"
 CHANGE_NOTIFICATION_RECIPIENT = "acrpetco86@googlegroups.com"
 
-_AM_HDR  = "#b8cedd"
-_PM_HDR  = "#b8d8b8"
-_AM_CELL = "#daeaf3"
-_PM_CELL = "#daf0da"
-_TD_BASE = "border:1px solid #ccc; padding:7px 10px; vertical-align:top;"
+_TD_BASE = "border-bottom:1px solid #eeebf2;padding:12px 8px;vertical-align:top;overflow-wrap:anywhere;"
 
-
-# ── Shared HTML helpers ───────────────────────────────────────────────────────
 
 def _cell(names, bg, highlight=False, closed=False):
-    """Render one AM or PM schedule cell."""
     if closed:
-        return f'<td style="{_TD_BASE} background:#eeedf1; text-align:center;"><strong>Closed</strong><br>No volunteers needed</td>'
+        return f'<td style="{_TD_BASE}background:#eeedf1;"><strong>Closed</strong><br>No volunteers needed</td>'
     if not names:
-        style = f"{_TD_BASE} background:{bg}; text-align:center; color:#cc0000; font-weight:bold;"
-        return f'<td style="{style}">Need Volunteers</td>'
-    outline = " outline:3px solid #cc0000; outline-offset:-3px;" if highlight else ""
-    style = f"{_TD_BASE} background:{bg}; text-align:center;{outline}"
-    return f'<td style="{style}">' + "<br>".join(names) + "</td>"
+        return f'<td style="{_TD_BASE}background:#fff1d4;color:#825414;font-weight:bold;">Need Volunteers</td>'
+    style = f"{_TD_BASE}background:{bg};"
+    if highlight:
+        style += "border:2px solid #b88428;"
+    return f'<td style="{style}">' + '<br>'.join(escape(name) for name in names) + '</td>'
 
 
 def _build_table(all_weeks, highlight_date=None, highlight_shifts=None):
-    """Build the <table>…</table> HTML. Optionally highlight specific cells."""
     hs = set(highlight_shifts or [])
-    rows = [
-        '<table style="border-collapse:collapse; font-family:Arial,Helvetica,sans-serif;'
-        ' font-size:14px; width:520px; max-width:100%;">',
-        f'<tr><td colspan="3" style="{_TD_BASE} font-weight:bold; text-align:center;'
-        ' background:#f0f0f0;">Volunteer Schedule</td></tr>',
-    ]
-
+    tables = []
     for week in all_weeks:
-        ws, we = week["week_start"], week["week_end"]
-        week_label = f"{ws.strftime('%b %-d')} - {we.strftime('%b %-d')}"
-        rows += [
-            f'<tr><td colspan="3" style="background:#1a1a1a; color:#fff; font-weight:bold;'
-            f' text-align:center; padding:8px 0;">{week_label}</td></tr>',
-            f'<tr>'
-            f'<td style="{_TD_BASE}"></td>'
-            f'<td style="{_TD_BASE} background:{_AM_HDR}; font-weight:bold; text-align:center;">AM</td>'
-            f'<td style="{_TD_BASE} background:{_PM_HDR}; font-weight:bold; text-align:center;">PM</td>'
-            f'</tr>',
-        ]
-        for d in week["week_dates"]:
-            sched = week["schedule"][d]
-            am_names = [u.name for u in sched["AM"]["volunteers"]]
-            pm_names = [u.name for u in sched["PM"]["volunteers"]]
-            hi_am = (d == highlight_date and "AM" in hs)
-            hi_pm = (d == highlight_date and "PM" in hs)
-            date_cell = (
-                f'<td style="{_TD_BASE} white-space:nowrap; font-size:0.85em;">'
-                f'{d.strftime("%A")}<br>{d.strftime("%-m/%-d/%Y")}</td>'
-            )
-            rows.append(f"<tr>{date_cell}{_cell(am_names, _AM_CELL, hi_am, sched['AM'].get('is_closed', False))}{_cell(pm_names, _PM_CELL, hi_pm, sched['PM'].get('is_closed', False))}</tr>")
-
-    rows.append("</table>")
-    return "\n".join(rows)
+        ws, we = week['week_start'], week['week_end']
+        label = f"{ws.strftime('%b %-d, %Y')} – {we.strftime('%b %-d, %Y')}"
+        rows = [f'<h2 style="margin:24px 0 12px;color:#59456f;font-size:15px;">{label}</h2>',
+                '<table aria-label="Volunteer schedule" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;table-layout:fixed;font-size:14px;">',
+                '<tr style="background:#f1edf6;color:#746883;">'
+                '<th scope="col" width="28%" style="padding:8px;text-align:left;">Day</th>'
+                '<th scope="col" width="36%" style="padding:8px;text-align:left;">AM</th>'
+                '<th scope="col" width="36%" style="padding:8px;text-align:left;">PM</th></tr>']
+        for i, d in enumerate(week['week_dates']):
+            sched = week['schedule'][d]
+            bg = '#faf9fc' if i % 2 == 0 else '#ffffff'
+            cells = [f'<th scope="row" style="{_TD_BASE}background:{bg};text-align:left;font-size:13px;">{d.strftime("%a")}<br>{d.strftime("%-m/%-d/%Y")}</th>']
+            for shift in ('AM', 'PM'):
+                slot = sched[shift]
+                cells.append(_cell([u.name for u in slot['volunteers']], bg,
+                                   d == highlight_date and shift in hs, slot.get('is_closed', False)))
+            rows.append('<tr>' + ''.join(cells) + '</tr>')
+        tables.append(''.join(rows) + '</table>')
+    return ''.join(tables)
 
 
 def _send_gmail(app, recipient, subject, html_body):
@@ -136,15 +117,15 @@ def _send_weekly_schedule_email(app, recipient=None):
         "/pub?urp=gmail_link"
     )
     table_html = _build_table(all_weeks)
-    html_body = f"""<html><body style="font-family:Arial,Helvetica,sans-serif; font-size:14px; color:#222;">
-<p>
-<a href="{app_url}">Access the app</a><br>
-<a href="{public_schedule_url}">Access the schedule</a><br>
-<a href="{procedures_url}">Volunteer Procedures</a>
-</p>
-<p>Here is the schedule for the next three weeks:</p>
-{table_html}
-</body></html>"""
+    html_body = winter_email(
+        'Your upcoming schedule',
+        f"{week_start.strftime('%B %-d, %Y')} – {(week_start + timedelta(days=20)).strftime('%B %-d, %Y')}",
+        '<p style="margin:0;">Here is the schedule for the next three weeks:</p>'
+        + button('Open the schedule', public_schedule_url)
+        + f'<p style="font-size:14px;"><a style="color:#70558e;" href="{app_url}">Access the app</a> · '
+          f'<a style="color:#70558e;" href="{procedures_url}">Volunteer Procedures</a></p>'
+        + table_html,
+    )
 
     target_recipient = recipient or WEEKLY_EMAIL_RECIPIENT
     _send_gmail(app, target_recipient, subject, html_body)
@@ -191,10 +172,15 @@ def send_open_shift_alert(app, target_date, open_shifts):
 
     subject  = _open_shift_subject(open_shifts, target_date)
     table    = _build_table(all_weeks, highlight_date=target_date, highlight_shifts=open_shifts)
-    html_body = f"""<html><body style="font-family:Arial,Helvetica,sans-serif; font-size:14px; color:#222;">
-<p>Please let the group know if you can. Thanks!</p>
-{table}
-</body></html>"""
+    shift_label = ' and '.join(open_shifts) + (' shifts' if len(open_shifts) > 1 else ' shift')
+    html_body = winter_email(
+        'Can you lend a paw?', 'An upcoming shift needs volunteers',
+        f'<div style="background:#fff7e7;border:1px solid #edddb4;border-radius:10px;padding:16px;color:#654816;">'
+        f'<p style="margin:0 0 8px;font-weight:bold;">{target_date.strftime("%A, %B %-d, %Y")}</p>'
+        f'<p style="margin:0 0 8px;font-size:22px;font-weight:bold;">{escape(shift_label)} · No volunteers yet</p>'
+        '<p style="margin:0;">Please let the group know if you can cover. Thanks!</p></div>'
+        + button('View the schedule', 'https://acr-schedule.onrender.com/login') + table,
+    )
 
     _send_gmail(app, OPEN_SHIFT_EMAIL_RECIPIENT, subject, html_body)
     app.logger.info("Open-shift alert sent – %s", subject)
@@ -224,29 +210,16 @@ def _send_schedule_change_email(app, changed_by_name, adds, removes, is_admin, c
     from zoneinfo import ZoneInfo
     from datetime import datetime
 
-    change_list = []
-    if removes:
-        for r in removes:
-            change_list.append(f"<li><strong>{r['name']}</strong> removed from {r['date'].strftime('%a %b %-d')} {r['shift_type']}</li>")
-    if adds:
-        for a in adds:
-            change_list.append(f"<li><strong>{a['name']}</strong> added to {a['date'].strftime('%a %b %-d')} {a['shift_type']}</li>")
-
-    change_html = "\n".join(change_list)
     change_count = len(removes) + len(adds)
     subject = f"Schedule Update: {change_count} change{'s' if change_count != 1 else ''}"
-
-    html_body = f"""<html><body style="font-family:Arial,Helvetica,sans-serif; font-size:14px; color:#222;">
-<p>
-Schedule has been updated by <strong>{changed_by_name}</strong> ({changed_by_email}):
-</p>
-<ul>
-{change_html}
-</ul>
-<p>
-<a href="https://acr-schedule.onrender.com/login">View the schedule</a>
-</p>
-</body></html>"""
+    change_html = ''.join(change_card(r, False) for r in removes)
+    change_html += ''.join(change_card(a, True) for a in adds)
+    html_body = winter_email(
+        'Schedule updated', f"{change_count} change{'s' if change_count != 1 else ''} to the volunteer schedule",
+        f'<p style="margin:0;font-weight:bold;">Updated by {escape(changed_by_name)}</p>'
+        f'<p style="margin:4px 0 20px;color:#81778c;overflow-wrap:anywhere;">{escape(changed_by_email)}</p>'
+        + change_html + button('View the schedule', 'https://acr-schedule.onrender.com/login'),
+    )
 
     _send_gmail(app, CHANGE_NOTIFICATION_RECIPIENT, subject, html_body)
     app.logger.info("Schedule change email sent by %s – %s", changed_by_name, subject)
