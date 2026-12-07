@@ -202,45 +202,18 @@ def public_schedule():
 @login_required
 def home():
     today = date.today()
-    end = today + timedelta(days=27)
-
-    all_assignments = (
-        ShiftAssignment.query
-        .filter(ShiftAssignment.date >= today, ShiftAssignment.date <= end)
-        .join(User, ShiftAssignment.user_id == User.id)
-        .all()
-    )
-    shift_map: dict[tuple, list] = {}
-    for a in all_assignments:
-        shift_map.setdefault((a.date, a.shift_type), []).append(a.user)
-
-    all_regular = RegularSchedule.query.join(User).filter(User.active.is_(True)).all()
-    regular_by_dow: dict[tuple, list] = {}
-    for rs in all_regular:
-        regular_by_dow.setdefault((rs.day_of_week, rs.shift_type), []).append(rs)
-
-    closed = {(c.date, c.shift_type) for c in ShiftClosure.query.filter(ShiftClosure.date >= today, ShiftClosure.date <= end).all()}
+    dates = [today + timedelta(days=i) for i in range(28)]
+    # Share the actual schedule's removal, re-addition, and closure rules.
+    schedule = build_schedule(dates, g.effective_user)
     days = []
-    for i in range(28):
-        d = today + timedelta(days=i)
+    for d in dates:
         my_shifts = []
-        for st in ["AM", "PM"]:
-            key = (d, st)
-            if key in closed:
-                continue
-            if key in shift_map:
-                vols = sorted(shift_map[key], key=lambda u: u.name)
-            else:
-                fallback_schedules = regular_by_dow.get((d.weekday(), st), [])
-                vols = []
-                for rs in fallback_schedules:
-                    if should_schedule_on_week(d, rs.frequency, rs.start_date):
-                        vols.append(rs.user)
-                vols = sorted(vols, key=lambda u: u.name)
-            if any(v.id == g.effective_user.id for v in vols):
+        for st in ("AM", "PM"):
+            slot = schedule[d][st]
+            if slot["user_assigned"]:
                 my_shifts.append({
                     "shift_type": st,
-                    "others": [v for v in vols if v.id != g.effective_user.id],
+                    "others": [v for v in slot["volunteers"] if v.id != g.effective_user.id],
                 })
         if my_shifts:
             days.append({"date": d, "shifts": my_shifts})
