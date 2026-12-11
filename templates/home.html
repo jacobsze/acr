@@ -44,7 +44,9 @@
                 {% endif %}
               </span>
               {% if day.date >= today %}
-                <form method="post" action="{{ url_for('schedule.remove_from_shift') }}" class="flex-shrink-0">
+                <form method="post" action="{{ url_for('schedule.remove_from_shift') }}" class="flex-shrink-0"
+                      data-confirm-message="Remove {{ effective_user.name }} from {{ day.date.strftime('%A, %B %-d, %Y') }} · {{ shift.shift_type }} shift?"
+                      onsubmit="return window.confirm(this.dataset.confirmMessage);">
                   <input type="hidden" name="date" value="{{ day.date.isoformat() }}">
                   <input type="hidden" name="shift_type" value="{{ shift.shift_type }}">
                   <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2"
