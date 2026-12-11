@@ -339,6 +339,16 @@ def _migrate_schema(app: Flask) -> None:
         except Exception:
             pass  # Column already exists
 
+    # Audit metadata must be available before routes query existing log rows.
+    # Inspect rather than swallowing migration failures; preserve historical rows.
+    from sqlalchemy import inspect
+    columns = {column["name"] for column in inspect(db.engine).get_columns("schedule_change_log")}
+    for name, sql_type in (("ip_address", "VARCHAR(45)"), ("ip_source", "VARCHAR(32)"),
+                           ("user_agent", "VARCHAR(1024)"), ("request_path", "VARCHAR(255)")):
+        if name not in columns:
+            with db.engine.begin() as conn:
+                conn.execute(text(f"ALTER TABLE schedule_change_log ADD COLUMN {name} {sql_type}"))
+
 
 def _ensure_owner_exists(app: Flask) -> None:
     """Create (or promote) the owner account on startup."""

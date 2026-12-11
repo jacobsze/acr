@@ -1,4 +1,6 @@
-from datetime import datetime
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+from services.request_audit import request_ip, request_ip_source, request_browser, request_path
 from flask_sqlalchemy import SQLAlchemy
 
 db = SQLAlchemy()
@@ -100,6 +102,18 @@ class ScheduleChangeLog(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     changed_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
     changed_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    ip_address = db.Column(db.String(45), nullable=True, default=request_ip)
+    ip_source = db.Column(db.String(32), nullable=True, default=request_ip_source)
+    user_agent = db.Column(db.String(1024), nullable=True, default=request_browser)
+    request_path = db.Column(db.String(255), nullable=True, default=request_path)
+
+    @property
+    def changed_at_eastern(self):
+        timestamp = self.changed_at
+        if timestamp.tzinfo is None:
+            timestamp = timestamp.replace(tzinfo=timezone.utc)
+        return timestamp.astimezone(ZoneInfo("America/New_York"))
+
 
     log_type = db.Column(db.String(10), nullable=False)   # 'upcoming' | 'regular'
     date = db.Column(db.Date, nullable=True)               # upcoming only
